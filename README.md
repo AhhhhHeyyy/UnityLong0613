@@ -6,6 +6,13 @@
 
 主要場景：**`Assets/Assets/Scenes/0611.unity`**
 
+## 重點摘要（TL;DR）
+
+- 下載 ZIP → 解壓 → Unity Hub 開啟專案 → 等套件還原 → 開 `Assets/Assets/Scenes/0611.unity` → Play → 手機掃 QR Code
+- 手機控制：陀螺儀轉動 / 搖桿移動 / 按鈕抓放，皆透過 `SensorEvents` 靜態事件分發給各控制腳本
+- 拼圖玩法：每片拼圖掛 `BoundingBoxOverlapSnap`，移到 UI 提示圖（PNG）對應位置、重疊比例達標即自動吸附；`PuzzleStageManager` 依「累計完成片數」觸發關卡事件
+- 想新增一片拼圖：複製 `puzzie1.prefab`（或場景中的 `puzzie1` 物件）整組（含 `Canvas Puzzle/Image` 提示圖 + 拼圖本體 + `snapPoint/snaprenderer`），照下方「拼圖範例」調整即可
+
 ## 需求
 
 - Unity **6000.0.60f1**（URP）
@@ -126,6 +133,37 @@ Unity 端 `WebRtcGyroscopeReceiver` 解析封包後，透過 `SensorEvents` 靜�
 6. 把管理用的 `puzzlestage` 物件（掛了 `PuzzleStageManager`）拖進 `stageManager`
 7. 視需要調整 `overlapThreshold`、`snapDuration`
 8. 到 `puzzlestage` 的 `PuzzleStageManager` 上，把這片完成後對應的 `requiredCount` Stage 設好 `onActivate` / `onDeactivate`
+
+### 拼圖範例：`puzzie1.prefab`（複製成 `puzzie2` 等新拼圖）
+
+![puzzie2 hierarchy example](Assets/Assets/螢幕擷取畫面%202026-06-13%20210649.png)
+
+`Assets/Assets/puzzie1.prefab` 就是一個完整可複製的拼圖範本，整組包含 4 個物件：
+
+| 物件 | 角色 | 對應欄位 |
+|------|------|----------|
+| `puzzie1`（根物件） | 空 Transform，把下面三者打包成一組，方便整體複製/移動 | — |
+| `Canvas Puzzle` → `Image` | UI 提示圖（PNG），上圖 Game 視窗中的紅色圓餅即此圖；玩家要把拼圖片移到這個位置 | `BoundingBoxOverlapSnap.pngRectTransform` / `pngImage` |
+| `Crate (4)` | 拼圖片本體（`Crate` 預製件的變體），已掛 `BoundingBoxOverlapSnap`（+ `AntiGravityObject` 讓它懸浮），是玩家實際抓取移動的物件 | 整片拼圖 |
+| `snapPoint` → `snaprenderer` | `snapPoint` 是吸附目標點（`snapTarget`）；子物件 `snaprenderer` 是一顆**球體 Mesh，但 MeshRenderer 預設關閉**，純粹做視覺輔助用 | `BoundingBoxOverlapSnap.snapTarget` |
+
+> 上圖中 `puzzlestage`（`PuzzleStageManager`）與 `puzzie2` 是同一層級的兩個物件——`puzzlestage` 負責統籌所有拼圖片的完成進度，`puzzie2` 是其中一片拼圖的範例。
+
+**如何用 `snaprenderer` 確認吸附點位置：**
+
+1. 選取 `snapPoint` 的子物件 `snaprenderer`
+2. 在 Inspector 把它的 `MeshRenderer` 元件打勾啟用（球體會出現在 Game 視窗中）
+3. 切到 Scene/Game 視窗，調整 `snapPoint` 的 Position，直到球體出現在你想要的吸附位置（例如紅色 PNG 圖案的正上方）
+4. 確認位置後，把 `snaprenderer` 的 `MeshRenderer` 重新關閉（正式遊玩時不應顯示這顆球）
+
+**新增一片拼圖（例如 `puzzie2`）的做法：**
+
+1. 在 Hierarchy 對 `puzzie1` 按右鍵 → **Duplicate**（或直接從 Project 視窗把 `puzzie1.prefab` 拖入場景），重新命名為 `puzzie2`
+2. 調整 `Canvas Puzzle/Image` 的 `RectTransform`（`m_AnchoredPosition` / `m_SizeDelta`），把提示 PNG 移到畫面上新的目標區域
+3. 調整 `Crate (4)`（拼圖片本體）的位置/旋轉/縮放，放到場景中合適的初始位置
+4. 調整 `snapPoint`（與其子物件 `snaprenderer`）的位置與旋轉，對齊新的提示 PNG（用上面「確認吸附點位置」的方法檢查）
+5. 在 `Crate (4)` 的 `BoundingBoxOverlapSnap` 上，把 `screenRayController` 指回場景中的 `WebRtcScreenRayController`，`stageManager` 指回 `puzzlestage`
+6. 在 `puzzlestage` 的 `PuzzleStageManager.stages` 中，確認這片完成後對應的 `requiredCount` 設定了正確的 `onActivate` / `onDeactivate`
 
 ---
 
@@ -339,6 +377,37 @@ Call `ResetStages()` to reset overall progress (for level replay).
 6. Drag the `puzzlestage` object (with `PuzzleStageManager`) into `stageManager`
 7. Adjust `overlapThreshold` / `snapDuration` as needed
 8. On `PuzzleStageManager`, configure the stage whose `requiredCount` corresponds to this piece's completion
+
+### Worked example: `puzzie1.prefab` (duplicate to make `puzzie2`, etc.)
+
+![puzzie2 hierarchy example](Assets/Assets/螢幕擷取畫面%202026-06-13%20210649.png)
+
+`Assets/Assets/puzzie1.prefab` is a ready-to-duplicate template made of 4 objects:
+
+| Object | Role | Maps to |
+|--------|------|---------|
+| `puzzie1` (root) | Empty Transform grouping the three objects below so the whole piece can be duplicated/moved as one | — |
+| `Canvas Puzzle` → `Image` | The UI hint PNG — the red disc in the Game view above. The player must move the piece onto this spot | `BoundingBoxOverlapSnap.pngRectTransform` / `pngImage` |
+| `Crate (4)` | The puzzle piece itself (a `Crate` prefab variant), already has `BoundingBoxOverlapSnap` (+ `AntiGravityObject` for floating) — this is what the player grabs and moves | the piece |
+| `snapPoint` → `snaprenderer` | `snapPoint` is the snap target (`snapTarget`); its child `snaprenderer` is a sphere mesh whose `MeshRenderer` is disabled by default — purely a visual aid | `BoundingBoxOverlapSnap.snapTarget` |
+
+> In the screenshot, `puzzlestage` (`PuzzleStageManager`) and `puzzie2` are siblings — `puzzlestage` tracks overall progress across all pieces, while `puzzie2` is one piece instance.
+
+**Previewing the snap point with `snaprenderer`:**
+
+1. Select the `snaprenderer` child of `snapPoint`
+2. Enable its `MeshRenderer` component in the Inspector (a sphere appears in the Game view)
+3. Adjust `snapPoint`'s position until the sphere sits exactly where the piece should snap to (e.g. right above the red PNG hint)
+4. Disable `MeshRenderer` again afterward — it should not be visible during normal play
+
+**Adding a new piece (e.g. `puzzie2`):**
+
+1. Right-click `puzzie1` in the Hierarchy → **Duplicate** (or drag `puzzie1.prefab` from the Project window into the scene), rename it to `puzzie2`
+2. Move the `Canvas Puzzle/Image` `RectTransform` (`m_AnchoredPosition` / `m_SizeDelta`) to the new target area on screen
+3. Reposition/rotate/scale `Crate (4)` (the piece itself) to its starting location in the scene
+4. Reposition `snapPoint` (and `snaprenderer`) to align with the new hint PNG (use the preview steps above)
+5. On `Crate (4)`'s `BoundingBoxOverlapSnap`, re-assign `screenRayController` to the scene's `WebRtcScreenRayController` and `stageManager` to `puzzlestage`
+6. On `puzzlestage`'s `PuzzleStageManager.stages`, make sure the stage whose `requiredCount` covers this piece has the right `onActivate` / `onDeactivate`
 
 ---
 
