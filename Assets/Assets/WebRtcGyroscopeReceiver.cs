@@ -166,7 +166,7 @@ public class WebRtcGyroscopeReceiver : MonoBehaviour
         {
             if (bytes.Length == 28 ||
                 (bytes.Length == 9 && bytes[0] == 0x02) ||
-                (bytes.Length == 1 && (bytes[0] == 0x03 || bytes[0] == 0x04)))
+                (bytes.Length == 1 && (bytes[0] == 0x03 || bytes[0] == 0x04 || bytes[0] == 0x05)))
                 lock (rxLock) rxQueue.Enqueue(bytes);
         };
 
@@ -200,6 +200,7 @@ public class WebRtcGyroscopeReceiver : MonoBehaviour
         {
             if (data[0] == 0x03) { Debug.Log("[WebRTC] 收到 Grab Pressed (0x03)"); SensorEvents.RaiseGrabPressed(); }
             else if (data[0] == 0x04) SensorEvents.RaiseGrabReleased();
+            else if (data[0] == 0x05) { Debug.Log("[WebRTC] 收到 Set Point (0x05)"); SensorEvents.RaiseSetPointReceived(); }
             return;
         }
 

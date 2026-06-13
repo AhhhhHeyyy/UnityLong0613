@@ -22,10 +22,12 @@ public static class SensorEvents
     public static event Action<JoystickData>  OnJoystickReceived;
     public static event Action                OnGrabPressed;
     public static event Action                OnGrabReleased;
+    public static event Action                OnSetPointReceived;
 
     public static void RaiseGyroscopeDataReceived(GyroscopeData data) => OnGyroscopeDataReceived?.Invoke(data);
     public static void RaiseAccelerationReceived(Vector3 accel)       => OnAccelerationReceived?.Invoke(accel);
     public static void RaiseJoystickReceived(JoystickData data)       => OnJoystickReceived?.Invoke(data);
     public static void RaiseGrabPressed()                             => OnGrabPressed?.Invoke();
     public static void RaiseGrabReleased()                            => OnGrabReleased?.Invoke();
+    public static void RaiseSetPointReceived()                        => OnSetPointReceived?.Invoke();
 }

@@ -25,11 +25,13 @@ public class GyroToRotation : MonoBehaviour
     void OnEnable()
     {
         SensorEvents.OnGyroscopeDataReceived += HandleGyroscopeData;
+        SensorEvents.OnSetPointReceived      += HandleSetPoint;
     }
 
     void OnDisable()
     {
         SensorEvents.OnGyroscopeDataReceived -= HandleGyroscopeData;
+        SensorEvents.OnSetPointReceived      -= HandleSetPoint;
     }
 
     private void HandleGyroscopeData(SensorEvents.GyroscopeData data)
@@ -46,6 +48,23 @@ public class GyroToRotation : MonoBehaviour
     {
         if (hasData)
             transform.rotation = Quaternion.Euler(eulerOffset) * pendingRotation;
+    }
+
+    /// <summary>收到「設定點」訊號：校正 eulerOffset.x/y，使目前朝向對準相機前方</summary>
+    private void HandleSetPoint()
+    {
+        if (!hasData || Camera.main == null) return;
+
+        Vector3 rawForward = pendingRotation * Vector3.forward;
+        Vector3 camForward = Camera.main.transform.forward;
+
+        float rawYaw = Mathf.Atan2(rawForward.x, rawForward.z) * Mathf.Rad2Deg;
+        float camYaw = Mathf.Atan2(camForward.x, camForward.z) * Mathf.Rad2Deg;
+        eulerOffset.y = Mathf.DeltaAngle(rawYaw, camYaw + 180f);
+
+        float rawPitch = Mathf.Atan2(-rawForward.y, new Vector2(rawForward.x, rawForward.z).magnitude) * Mathf.Rad2Deg;
+        float camPitch = Mathf.Atan2(-camForward.y, new Vector2(camForward.x, camForward.z).magnitude) * Mathf.Rad2Deg;
+        eulerOffset.x = Mathf.DeltaAngle(rawPitch, camPitch);
     }
 
     void OnGUI()
